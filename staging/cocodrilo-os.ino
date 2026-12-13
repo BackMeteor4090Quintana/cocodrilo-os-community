@@ -33,6 +33,7 @@
 #include "QR.h"
 #include "GestionSD.h"
 #include "ActualizacionSD.h"
+#include "ActualizacionWiFiOTA.h"
 #include "AvisoActualizacionWiFi.h"
 
 
@@ -15645,7 +15646,7 @@ void drawActualizaciones() {
 
   canvas.fillRect(0, SCR_H - 27, SCR_W, 27, TFT_BLACK);
   canvas.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-  canvas.drawString("A: buscar otra vez   MENU: volver",
+  canvas.drawString("A: buscar  B: instalar WiFi  MENU: volver",
                     SCR_W / 2, SCR_H - 9, 1);
 
   canvas.setTextDatum(TL_DATUM);
@@ -15653,18 +15654,19 @@ void drawActualizaciones() {
 }
 
 void entrarActualizaciones() {
-  // El QR no depende de Internet; la consulta sí.
   if (WiFi.status() == WL_CONNECTED) {
+    if (!horaSistemaValida()) sincronizarHoraNTP(6500);
     AvisoActualizacionWiFi::consultar(ActualizacionSD::VERSION_ACTUAL);
   }
-
   gameState = STATE_CONFIG_UPDATES;
   drawActualizaciones();
 }
 
 void actualizarActualizaciones(bool btnPressed) {
   static bool menuAnterior = false;
+  static bool bAnterior = false;
   const bool menuAhora = digitalRead(PIN_PAUSA) == LOW;
+  const bool bAhora = digitalRead(PIN_VOLUMEN_PANEL) == LOW;
 
   if (menuAhora && !menuAnterior) {
     esperarSoltarMenu();
@@ -15675,22 +15677,28 @@ void actualizarActualizaciones(bool btnPressed) {
   }
   menuAnterior = menuAhora;
 
+  // B es un pulsador independiente: instalacion solo con segunda
+  // confirmacion en pantalla y paquete previamente verificado.
+  if (bAhora && !bAnterior) {
+    bAnterior = true;
+    ejecutarOTA();
+    return;
+  }
+  bAnterior = bAhora;
+
   if (!btnPressed) return;
-
   beepMenuMove();
-
-  canvas.fillRoundRect(18, 52, 145, 151, 9, 0x2104);
-  canvas.drawRoundRect(18, 52, 145, 151, 9, colorCursor);
+  prepararPantallaPersonalizacion("ACTUALIZACIONES");
   canvas.setTextDatum(MC_DATUM);
-  canvas.setTextColor(colorCursor, 0x2104);
-  canvas.drawString("BUSCANDO...", 90, 117, 2);
+  canvas.setTextColor(colorCursor);
+  canvas.drawString("BUSCANDO...", SCR_W / 2, 119, 2);
   canvas.setTextDatum(TL_DATUM);
   perfilPushSprite(0, 0);
 
   if (WiFi.status() == WL_CONNECTED) {
+    if (!horaSistemaValida()) sincronizarHoraNTP(6500);
     AvisoActualizacionWiFi::consultar(ActualizacionSD::VERSION_ACTUAL);
   }
-
   drawActualizaciones();
 }
 
@@ -16774,6 +16782,9 @@ void setup() {
     invalidarMenuBase();
     drawMenu();
   }
+  // Confirmar slot OTA solo si se inicializo la pantalla correctamente.
+  ActualizacionWiFiOTA::validarArranque(
+      tft.width() == SCR_W && tft.height() == SCR_H);
 }
 
 // ════════════════════════════════════════════════════════════
