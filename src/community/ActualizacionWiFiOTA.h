@@ -16,7 +16,7 @@ namespace ActualizacionWiFiOTA {
 // Solo se aceptan binarios publicados explicitamente en nuestro GitHub Pages.
 // El codigo fuente privado nunca se expone; el firmware se publica por separado.
 static constexpr const char *URL_BASE =
-    "https://backmeteor4090quintana.github.io/arcade-console-updates/";
+    "https://backmeteor4090quintana.github.io/arcade-console-updates/community/";
 
 // CA DigiCert Global Root G2, valida cadena TLS y nombre del servidor.
 // Si GitHub Pages cambia de CA, se actualiza esta raiz; NO usar setInsecure().
