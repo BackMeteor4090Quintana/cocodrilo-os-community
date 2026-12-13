@@ -6,6 +6,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <Preferences.h>
+#include "ActualizacionWiFiOTA.h"
 
 namespace AvisoActualizacionWiFi {
 
@@ -19,6 +20,9 @@ struct Aviso {
   String version;
   String titulo;
   String mensaje;
+  String urlFirmware;
+  String sha256Firmware;
+  size_t tamanoFirmware = 0;
   String error;
 };
 
@@ -51,6 +55,18 @@ inline String extraerStringJson(const String& json, const char* clave) {
     }
   }
   return salida;
+}
+
+inline size_t extraerTamanoJson(const String& json, const char* clave) {
+  const String patron = String("\"") + clave + "\"";
+  int pos = json.indexOf(patron);
+  if (pos < 0) return 0;
+  pos = json.indexOf(':', pos + patron.length());
+  if (pos < 0) return 0;
+  String resto = json.substring(pos + 1);
+  resto.trim();
+  if (!resto.length() || resto[0] < '0' || resto[0] > '9') return 0;
+  return (size_t)strtoul(resto.c_str(), nullptr, 10);
 }
 
 inline bool extraerBoolJson(const String& json, const char* clave, bool defecto) {
@@ -119,9 +135,13 @@ inline bool consultar(const char* versionActual) {
   }
 
   WiFiClientSecure cliente;
-  // Para el aviso no se descarga ni instala firmware. Se usa HTTPS y la
-  // instalación permanece protegida por el flujo local de la tarjeta SD.
-  cliente.setInsecure();
+  // Manifiesto autenticado por la CA de GitHub Pages.
+  // No permitir setInsecure(): los hashes OTA vienen de este JSON.
+  if (time(nullptr) < 1700000000) {
+    avisoActual.error = "Sin hora para validar HTTPS";
+    return false;
+  }
+  cliente.setCACert(ActualizacionWiFiOTA::ROOT_CA);
 
   HTTPClient http;
   http.setConnectTimeout(4500);
@@ -148,6 +168,11 @@ inline bool consultar(const char* versionActual) {
   avisoActual.version = extraerStringJson(json, "version");
   avisoActual.titulo = extraerStringJson(json, "title");
   avisoActual.mensaje = extraerStringJson(json, "message");
+  // Solo firmware .bin firmado por el manifiesto de GitHub Pages;
+  // download_url historico es un ZIP y NO se usa para OTA.
+  avisoActual.urlFirmware = extraerStringJson(json, "firmware_url");
+  avisoActual.sha256Firmware = extraerStringJson(json, "firmware_sha256");
+  avisoActual.tamanoFirmware = extraerTamanoJson(json, "firmware_size");
   avisoActual.disponible = extraerBoolJson(json, "available", false);
 
   if (avisoActual.titulo.length() == 0) {
