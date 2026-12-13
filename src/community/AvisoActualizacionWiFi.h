@@ -11,7 +11,7 @@
 namespace AvisoActualizacionWiFi {
 
 static constexpr const char* URL_JSON =
-    "https://backmeteor4090quintana.github.io/arcade-console-updates/update.json";
+    "https://backmeteor4090quintana.github.io/arcade-console-updates/community/update.json";
 
 struct Aviso {
   bool consultaRealizada = false;
