@@ -15653,6 +15653,115 @@ void drawActualizaciones() {
   perfilPushSprite(0, 0);
 }
 
+// Actualizaciones OTA: inicio explicito con B y confirmacion posterior con A.
+// No se modifica el metodo SD/USB existente.
+static void mostrarEstadoOTA(const String &titulo, const String &detalle) {
+  prepararPantallaPersonalizacion("ACTUALIZACION WIFI");
+  canvas.fillRoundRect(18, 56, SCR_W - 36, 138, 8, 0x2104);
+  canvas.setTextDatum(MC_DATUM);
+  canvas.setTextColor(colorCursor, 0x2104);
+  canvas.drawString(titulo.substring(0, 28), SCR_W / 2, 91, 2);
+  canvas.setTextColor(TFT_WHITE, 0x2104);
+  canvas.drawString(detalle.substring(0, 46), SCR_W / 2, 131, 1);
+  canvas.setTextColor(TFT_LIGHTGREY, 0x2104);
+  canvas.drawString("A o MENU: continuar", SCR_W / 2, 168, 1);
+  canvas.setTextDatum(TL_DATUM);
+  perfilPushSprite(0, 0);
+}
+
+static int porcentajeOTAAnterior = -1;
+static void progresoOTA(size_t actual, size_t total) {
+  if (!total) return;
+  int porcentaje = (int)(actual * 100ULL / total);
+  if (porcentaje == porcentajeOTAAnterior) return;
+  porcentajeOTAAnterior = porcentaje;
+  prepararPantallaPersonalizacion("ACTUALIZACION WIFI");
+  canvas.setTextDatum(MC_DATUM);
+  canvas.setTextColor(colorCursor, TFT_BLACK);
+  canvas.drawString("DESCARGANDO...", SCR_W / 2, 90, 2);
+  canvas.drawRoundRect(36, 122, SCR_W - 72, 16, 4, colorCursor);
+  canvas.fillRect(39, 125, (SCR_W - 78) * porcentaje / 100, 10, colorCursor);
+  canvas.drawString(String(porcentaje) + "%", SCR_W / 2, 162, 2);
+  canvas.setTextDatum(TL_DATUM);
+  perfilPushSprite(0, 0);
+}
+
+static bool confirmarOTA(const String &version) {
+  prepararPantallaPersonalizacion("ACTUALIZACION WIFI");
+  canvas.setTextDatum(MC_DATUM);
+  canvas.setTextColor(TFT_WHITE);
+  canvas.drawString("Instalar version " + version, SCR_W / 2, 90, 2);
+  canvas.setTextColor(TFT_YELLOW);
+  canvas.drawString("No apagues la consola", SCR_W / 2, 126, 1);
+  canvas.drawString("A: confirmar  MENU: cancelar", SCR_W / 2, 169, 1);
+  canvas.setTextDatum(TL_DATUM);
+  perfilPushSprite(0, 0);
+
+  while (digitalRead(BUTTON_PIN) == LOW ||
+         digitalRead(PIN_PAUSA) == LOW ||
+         digitalRead(PIN_VOLUMEN_PANEL) == LOW) delay(5);
+  delay(50);
+  while (true) {
+    if (digitalRead(PIN_PAUSA) == LOW) {
+      esperarSoltarMenu();
+      return false;
+    }
+    if (digitalRead(BUTTON_PIN) == LOW) {
+      while (digitalRead(BUTTON_PIN) == LOW) delay(5);
+      return true;
+    }
+    delay(8);
+  }
+}
+
+static void ejecutarOTA() {
+  const auto &aviso = AvisoActualizacionWiFi::obtener();
+  ActualizacionWiFiOTA::Paquete paquete;
+  paquete.url = aviso.urlFirmware;
+  paquete.sha256 = aviso.sha256Firmware;
+  paquete.tamano = aviso.tamanoFirmware;
+  String error;
+  if (!aviso.consultaRealizada || !aviso.disponible || !aviso.versionNueva)
+    error = "No hay una version nueva";
+  else if (!ActualizacionWiFiOTA::rollbackCompilado())
+    error = "Rollback no habilitado en bootloader";
+  else if (!ActualizacionWiFiOTA::paqueteSeguro(paquete))
+    error = "Falta firmware .bin o SHA-256";
+  else if (!Bateria::medicionLista() || Bateria::getPorcentaje() < 40)
+    error = "Carga la bateria al menos al 40%";
+  else if (!horaSistemaValida() && !sincronizarHoraNTP(7000))
+    error = "No se pudo sincronizar la hora";
+
+  if (error.length()) {
+    mostrarEstadoOTA("OTA NO DISPONIBLE", error);
+    while (digitalRead(BUTTON_PIN) != LOW &&
+           digitalRead(PIN_PAUSA) != LOW) delay(8);
+    while (digitalRead(BUTTON_PIN) == LOW ||
+           digitalRead(PIN_PAUSA) == LOW) delay(5);
+    drawActualizaciones();
+    return;
+  }
+
+  if (!confirmarOTA(aviso.version)) { drawActualizaciones(); return; }
+
+  porcentajeOTAAnterior = -1;
+  progresoOTA(0, paquete.tamano);
+  error = ActualizacionWiFiOTA::instalar(paquete, progresoOTA);
+  if (error.length()) {
+    mostrarEstadoOTA("ERROR DE OTA", error);
+    while (digitalRead(BUTTON_PIN) != LOW &&
+           digitalRead(PIN_PAUSA) != LOW) delay(8);
+    while (digitalRead(BUTTON_PIN) == LOW ||
+           digitalRead(PIN_PAUSA) == LOW) delay(5);
+    drawActualizaciones();
+    return;
+  }
+
+  mostrarEstadoOTA("INSTALADO", "Reiniciando para validar firmware");
+  delay(1100);
+  ESP.restart();
+}
+
 void entrarActualizaciones() {
   if (WiFi.status() == WL_CONNECTED) {
     if (!horaSistemaValida()) sincronizarHoraNTP(6500);
