@@ -78,7 +78,8 @@ Esquema lógico descrito por `BacklightControl.h`:
 
 ```text
 3.3 V ----- Source (MOSFET P)
-              Drain -------- BL de la pantalla
+
+Drain -------- BL de la pantalla.                 
 
 GPIO21 -- 150 ohm -- Gate
                        |
