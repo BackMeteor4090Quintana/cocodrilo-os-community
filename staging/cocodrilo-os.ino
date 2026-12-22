@@ -5,6 +5,9 @@
 //  Incluye juegos, Personalizacion y Galeria MJPEG
 //  ESP32-S3 N16R8 + ST7789 320x240 — TFT_eSPI
 // ============================================================
+// Configuracion de pantalla: false = normal, true = invertir colores (ST7789).
+#define PANTALLA_INVERTIDA false
+
 #include <TFT_eSPI.h>
 
 #include <SPI.h>
@@ -16731,54 +16734,6 @@ void mostrarAvisoActualizacionWiFi() {
 }
 
 
-// Calibracion inicial de inversion ST7789: se guarda una sola vez en NVS.
-static void calibrarInversionPantalla() {
-  Preferences pantallaPrefs;
-  pantallaPrefs.begin("pantalla", false);
-  if (pantallaPrefs.isKey("invertida")) {
-    tft.invertDisplay(pantallaPrefs.getBool("invertida", false));
-    pantallaPrefs.end();
-    return;
-  }
-  bool invertida = false;
-  bool prevIzq = false, prevDer = false, prevA = false;
-  while (true) {
-    tft.invertDisplay(invertida);
-    tft.fillScreen(TFT_BLACK);
-    tft.fillRect(16, 45, 136, 100, TFT_BLACK);
-    tft.fillRect(168, 45, 136, 100, TFT_WHITE);
-    tft.drawRect(15, 44, 138, 102, TFT_WHITE);
-    tft.drawRect(167, 44, 138, 102, TFT_WHITE);
-    tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    tft.drawString("CALIBRAR PANTALLA", 160, 20, 2);
-    tft.drawString("NEGRO", 84, 165, 2);
-    tft.drawString("BLANCO", 236, 165, 2);
-    tft.drawString(invertida ? "INVERTIDO" : "NORMAL", 160, 193, 2);
-    tft.drawString("IZQ/DER cambiar  A guardar", 160, 221, 2);
-    while (true) {
-      bool izq = digitalRead(PIN_LEFT) == LOW;
-      bool der = digitalRead(PIN_RIGHT) == LOW;
-      bool a = digitalRead(BUTTON_PIN) == LOW;
-      if (a && !prevA) {
-        pantallaPrefs.putBool("invertida", invertida);
-        pantallaPrefs.end();
-        while (digitalRead(BUTTON_PIN) == LOW) delay(10);
-        tft.fillScreen(TFT_BLACK);
-        return;
-      }
-      if ((izq && !prevIzq) || (der && !prevDer)) {
-        invertida = !invertida;
-        prevIzq = izq; prevDer = der; prevA = a;
-        delay(160);
-        break;
-      }
-      prevIzq = izq; prevDer = der; prevA = a;
-      delay(12);
-    }
-  }
-}
-
 void setup() {
   Serial.begin(115200);
 
@@ -16839,12 +16794,12 @@ void setup() {
 
   tft.init();
   tft.setRotation(1);   // Horizontal / landscape
+  tft.invertDisplay(PANTALLA_INVERTIDA);
   tft.fillScreen(TFT_BLACK);
 
   // PWM del backlight después de dejar el panel negro: evita el flash blanco
   // de arranque cuando el MOSFET ya esté instalado.
   BacklightControl::iniciar();
-  calibrarInversionPantalla();
 
   // SD integrada: SD_MMC en modo de 1 bit.
   // CLK=39, CMD=38, D0=40.
