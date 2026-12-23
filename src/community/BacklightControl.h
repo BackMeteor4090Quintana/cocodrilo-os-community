@@ -31,9 +31,10 @@
 namespace BacklightControl {
 
 static constexpr int PIN = 21;
-static constexpr uint32_t PWM_HZ = 1000;
+static constexpr uint32_t PWM_HZ = 20000;
 static constexpr uint8_t PWM_BITS = 8;
-static constexpr int NIVEL_MIN = 1;
+// Limite temporal: evitar el parpadeo observado en los niveles 1 a 6.
+static constexpr int NIVEL_MIN = 7;
 static constexpr int NIVEL_MAX = 10;
 
 // Curva perceptual expresada como porcentaje PWM de ENCENDIDO.
