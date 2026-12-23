@@ -15514,14 +15514,14 @@ void drawMenuBrillo() {
   canvas.drawString("Brillo de pantalla", SCR_W / 2, 82, 2);
 
   canvas.setTextColor(colorCursor, 0x2104);
-  canvas.drawString(String(BacklightControl::actual()) + " / 10", SCR_W / 2, 113, 4);
+  canvas.drawString(BacklightControl::etiqueta(), SCR_W / 2, 113, 4);
 
   const int bx = 58;
   const int by = 146;
   const int bw = 204;
   const int bh = 18;
   canvas.drawRoundRect(bx, by, bw, bh, 5, TFT_LIGHTGREY);
-  const int relleno = map(BacklightControl::actual(), 1, BacklightControl::NIVEL_MAX, 16, bw - 4);
+  const int relleno = map(BacklightControl::actual(), BacklightControl::NIVEL_MIN, BacklightControl::NIVEL_MAX, 16, bw - 4);
   canvas.fillRoundRect(bx + 2, by + 2, relleno, bh - 4, 4, colorCursor);
 
   canvas.setTextColor(TFT_LIGHTGREY, 0x2104);
@@ -15546,7 +15546,7 @@ void actualizarMenuBrillo() {
     if (dir == DIR_IZQUIERDA || dir == DIR_ABAJO) nuevo--;
     if (dir == DIR_DERECHA || dir == DIR_ARRIBA) nuevo++;
 
-    nuevo = constrain(nuevo, 1, BacklightControl::NIVEL_MAX);
+    nuevo = constrain(nuevo, BacklightControl::NIVEL_MIN, BacklightControl::NIVEL_MAX);
     if (nuevo != BacklightControl::actual()) {
       BacklightControl::set(nuevo);
       beepMenuMove();

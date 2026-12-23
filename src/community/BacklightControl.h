@@ -83,6 +83,12 @@ inline int actual() {
   return nivelRef();
 }
 
+// Numeracion visible; conserva los niveles PWM originales y el ajuste guardado.
+inline const char *etiqueta() {
+  static const char *const etiquetas[] = {"1", "2", "3", "Maximo"};
+  return etiquetas[limitar(actual()) - NIVEL_MIN];
+}
+
 // Se llama ANTES de tft.init(). Con el pull-up fisico de 100k, HIGH mantiene
 // el P-MOSFET apagado mientras la pantalla aun no esta inicializada.
 inline void prepararAntesTFT() {

@@ -522,9 +522,9 @@ static void dibujarMenuGBC(TFT_eSPI &tft,
                i == seleccion ? '>' : ' ',
                (unsigned)CocodriloVolumeControl::get());
     } else if (i == ITEM_BRILLO) {
-      snprintf(linea, sizeof(linea), "%c BRILLO   %d/10",
+      snprintf(linea, sizeof(linea), "%c BRILLO   %s",
                i == seleccion ? '>' : ' ',
-               BacklightControl::actual());
+               BacklightControl::etiqueta());
     } else {
       snprintf(linea, sizeof(linea), "%c %s",
                i == seleccion ? '>' : ' ',
@@ -693,8 +693,8 @@ static AccionMenuGBC abrirMenuGBC(TFT_eSPI &tft) {
           dibujarMenuGBC(tft, seleccion);
         } else if (seleccion == ITEM_BRILLO) {
           int brillo = BacklightControl::actual();
-          if (left && brillo > 1) --brillo;
-          if (right && brillo < 10) ++brillo;
+          if (left && brillo > BacklightControl::NIVEL_MIN) --brillo;
+          if (right && brillo < BacklightControl::NIVEL_MAX) ++brillo;
           BacklightControl::set(brillo);
           dibujarMenuGBC(tft, seleccion);
         } else if (seleccion == 1 || seleccion == 2) {
