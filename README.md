@@ -2,8 +2,8 @@
 
 Firmware generado automaticamente por GitHub Actions para ESP32-S3 N16R8.
 
-- Rama fuente: `main`
-- Commit fuente: `e2463b0ed062001fbc02524cdfb2da0c9bfd2ea3`
+- Rama fuente: `test/backlight-pwm-1khz`
+- Commit fuente: `dc9d258c56c79dcbba929b16e70b090332d49193`
 - Core ESP32: `3.2.1`
 - Board: `esp32:esp32:esp32s3`
 
