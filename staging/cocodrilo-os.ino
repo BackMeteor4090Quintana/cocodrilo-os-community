@@ -6,7 +6,7 @@
 //  ESP32-S3 N16R8 + ST7789 320x240 — TFT_eSPI
 // ============================================================
 // Configuracion de pantalla: false = normal, true = invertir colores (ST7789).
-#define PANTALLA_INVERTIDA true
+#define PANTALLA_INVERTIDA false
 
 #include <TFT_eSPI.h>
 
